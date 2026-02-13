@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linha de Balanço | Simulation Game</title>
+    <style>
+        /* Estilos base */
+        body {
+            font-family: sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f0f0;
+        }
+        
+        /* --- ESTILO DO LOGO --- */
+        .logo-display {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            width: 60px; 
+            height: auto;
+            z-index: 1001; 
+        }
+        
+        /* --- ESTILOS DE QUEBRA DE PÁGINA --- */
+        #page1 {
+            page-break-after: always;
+            display: block; 
+        }
+        /* ------------------------------------------- */
+        .header {
+            background-color: white;
+            padding: 10px;
+            /* REMOVIDO: padding-left: 90px; */ 
+            /* NOVO: Margem esquerda para dar espaço ao logo no layout de fluxo */
+            margin-left: 90px; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-bottom: 2px solid #ccc;
+            position: relative;
+        }
+        .header-content {
+            text-align: center;
+            flex-grow: 1;
+        }
+        .game-title {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+        }
+        .player-name {
+            font-size: 1.2em;
+            color: #555;
+            margin-top: 5px;
+        }
+        /* --- ESTILO DO RELÓGIO (AJUSTADO PARA A ESQUERDA) --- */
+        .timer-container { 
+            position: absolute;
+            /* MUDANÇA: Posiciona à esquerda, ajustando para a margem do header */
+            left: 100px; 
+            top: 50%;
+            transform: translateY(-50%);
+            text-align: left; /* Alinhamento à esquerda para consistência */
+            padding: 5px 10px;
+            border: 2px solid darkred;
+            border-radius: 5px;
+            background-color: #fffafa;
+            z-index: 10;
+        }
+        #timerDisplay { 
+            font-size: 1.8em;
+            font-weight: bold;
+            color: darkred;
+            line-height: 1;
+        }
+        #timeLimitDisplay { 
+            font-size: 0.8em;
+            color: #555;
+            margin-top: 2px;
+            font-weight: bold;
+        }
+        /* --------------------------------- */
+        .game-board {
+            margin: 20px auto;
+            overflow-x: auto;
+            max-width: 98%;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            background-color: white;
+            border: 1px solid #ccc;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: center;
+            font-size: 10px;
+        }
+        th.service-column, td.service-column {
+            text-align: left;
+            background-color: #f9f9f9;
+            font-weight: bold;
+            min-width: unset;
+            white-space: nowrap;
+        }
+        .header-row {
+            background-color: #e9e9e9;
+        }
+        .header-row th:not(.service-column),
+        tbody td:not(.service-column) {
+            min-width: 4px;
+            padding: 2px 0.5px;
+        }
+        .data-area {
+            margin: 20px;
+            max-width: 98%;
+            display: flex;
+            gap: 20px;
+        }
+        .data-area-section {
+            flex-grow: 1;
+            border: 1px solid #ccc;
+            background-color: white;
+            padding: 10px;
+        }
+        .data-area-header {
+            display: flex;
+            align-items: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .data-area-header-title {
+            flex-grow: 1;
+            text-align: center; 
+        }
+        .scrollable-content {
+            height: 250px;
+            overflow: auto;
+        }
+        #pacotesTable {
+            width: auto;
+            border-collapse: collapse;
+            table-layout: auto;
+        }
+        #pacotesTable th, #pacotesTable td {
+            white-space: nowrap;
+        }
+        td[contenteditable="true"] {
+            background-color: #e6f7ff;
+            border: 1px solid #1890ff;
+        }
+        #exportPdfBtn {
+            padding: 8px 16px; 
+            font-size: 0.8em; 
+            cursor: pointer; 
+            border: 1px solid darkred; 
+            border-radius: 4px; 
+            background-color: darkred; 
+            color: white; 
+            font-weight: bold;
+            margin-top: 15px; 
+        }
+        
+        /* --- ESTILOS DOS MODAIS --- */
+        #welcomeScreen, #gameOverScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background-color: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            max-width: 600px;
+            text-align: center;
+        }
+        .modal-title {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: royalblue;
+            margin-bottom: 10px;
+        }
+        .modal-subtitle {
+            font-size: 1.1em;
+            margin-bottom: 25px;
+            color: #555;
+        }
+        .file-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .file-input-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .file-input-group label {
+            font-weight: bold;
+            text-align: left;
+            flex-basis: 60%;
+        }
+        .file-input-group button {
+            padding: 8px 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            flex-basis: 35%;
+        }
+        .file-input-group button:hover {
+            background-color: #45a049;
+        }
+        .file-status {
+            font-size: 0.9em;
+            margin-top: 5px;
+            color: green;
+        }
+        .input-file-hidden {
+            display: none;
+        }
+        #startGameBtn {
+            margin-top: 30px;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            background-color: royalblue;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        #startGameBtn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .data-line {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 15px;
+        }
+        #custoFixoInput {
+            border: 1px solid #1890ff;
+            padding: 4px;
+            width: 100px;
+            text-align: right;
+            background-color: #f0f8ff;
+            margin-left: 10px;
+        }
+        
+        /* --- ESTILOS DO MODAL DE FIM DE JOGO --- */
+        #gameOverScreen .modal-title {
+            color: darkred;
+        }
+        #gameOverScreen .final-results p {
+            font-size: 1.2em;
+            text-align: left;
+            margin: 10px 0;
+        }
+        #gameOverScreen .final-results strong {
+            display: inline-block;
+            width: 150px;
+        }
+        #restartGameBtn {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background-color: royalblue;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        /* Estilo específico para impressão/PDF: Remove margens laterais */
+        @media print {
+            .data-area {
+                margin: 20px 0; 
+            }
+            .game-board {
+                margin: 20px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <img src="PlayBiz Logo.png" alt="PlayBiz Logo" class="logo-display">
+
+    <div id="welcomeScreen">
+        <div class="modal-content">
+            <div class="modal-title">Bem-vindo ao Linha de Balanço Simulation Game!</div>
+            <div class="modal-subtitle">
+                Este simulador permite otimizar o fluxo, prazo e custo de sua obra. Por favor, insira os dados base.
+            </div>
+
+            <div class="data-line">
+                <label for="playerInput">Nome do Jogador:</label>
+                <input type="text" id="playerInput" placeholder="Seu Nome" style="margin-left: 10px; padding: 5px; border: 1px solid #1890ff;">
+            </div>
+
+            <div class="data-line">
+                <label for="custoFixoInputModal">Custo Fixo Semanal (R$):</label>
+                <input type="text" id="custoFixoInputModal" value="0" placeholder="R$ 0" style="margin-left: 10px; padding: 5px; border: 1px solid #1890ff; text-align: right;">
+            </div>
+            
+            <div class="data-line">
+                <label for="timeLimitInput">Tempo Limite (Minutos):</label>
+                <input type="number" id="timeLimitInput" value="5" min="1" max="60" style="margin-left: 10px; padding: 5px; border: 1px solid darkred; text-align: right; width: 50px;">
+            </div>
+
+            <div class="file-section">
+                <div class="file-input-group">
+                    <label>1. Locais/Trechos:</label>
+                    <input type="file" id="locaisFile" accept=".alx,.txt,.csv" class="input-file-hidden">
+                    <button onclick="document.getElementById('locaisFile').click()">Selecionar Locais</button>
+                    <div id="locaisStatus" class="file-status"></div>
+                </div>
+
+                <div class="file-input-group">
+                    <label>2. Pacotes de Serviços:</label>
+                    <input type="file" id="pacotesFile" accept=".alx,.txt,.csv" class="input-file-hidden">
+                    <button onclick="document.getElementById('pacotesFile').click()">Selecionar Pacotes</button>
+                    <div id="pacotesStatus" class="file-status"></div>
+                </div>
+            </div>
+
+            <button id="startGameBtn" disabled>Iniciar Jogo</button>
+        </div>
+    </div>
+    
+    <div id="mainContent" style="display: none;">
+        
+        <div id="page1">
+            <div class="header">
+                 <div class="timer-container">
+                    <div id="timerDisplay">00:00</div> 
+                    <div id="timeLimitDisplay">Limite: 00:00</div>
+                </div>
+                <div class="header-content">
+                    <div class="game-title" id="gameTitleDisplay">Linha de Balanço | Beginner Level Power by Prof Alex Amarante</div>
+                    <div class="player-name" id="playerNameDisplay"></div>
+                </div>
+            </div>
+
+            <div class="game-board">
+                <table id="gameTable">
+                    <thead>
+                        <tr class="header-row">
+                            <th class="service-column">LOCAL</th>
+                            <script>
+                                // Gera cabeçalho de 1 a 104 semanas
+                                for (let i = 1; i <= 104; i++) {
+                                    const formattedNumber = (i < 10) ? '0' + i : i;
+                                    document.write('<th>' + formattedNumber + '</th>');
+                                }
+                            </script>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div id="page2">
+            <div class="data-area">
+                <div class="data-area-section">
+                    <div class="data-area-header">
+                        <div class="data-area-header-title" id="pacotesServicesTitle">Pacotes de Serviços</div>
+                    </div>
+                    <div class="scrollable-content">
+                        <table id="pacotesTable"></table>
+                    </div>
+                </div>
+
+                <div class="data-area-section">
+                    <h2 style="text-align: center;" id="dadosObraTitle">Dados da Obra</h2>
+                    
+                    <p><strong id="prazoObraLabel">Prazo da Obra (Semanas):</strong> <span id="prazoObra">N/A</span></p>
+                    
+                    <p><strong id="custoDiretoLabel">Custo Direto (R$):</strong> R$ <span id="custoDireto">N/A</span></p>
+                    
+                    <div class="data-line">
+                        <strong>Custo Fixo Semanal (R$):</strong> 
+                        <input type="text" id="custoFixoInput" value="0" placeholder="R$ 0" style="text-align: right;">
+                    </div>
+                    
+                    <p><strong id="custoIndiretoLabel">Custo Indireto (R$):</strong> R$ <span id="custoIndireto">N/A</span></p>
+                    <p><strong id="custoTotalLabel">Custo da Obra (R$):</strong> R$ <span id="custoTotal">N/A</span></p>
+
+                    <button id="exportPdfBtn">Exportar para PDF 📄</button>
+                </div>
+            </div>
+        </div>
+        </div>
+    
+    <div id="gameOverScreen" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-title">⏰ FIM DE JOGO! Tempo Encerrado.</div>
+            <div class="modal-subtitle">
+                O tempo de simulação acabou. Seus resultados finais foram:
+            </div>
+            
+            <div class="final-results">
+                <p><strong>Prazo Final:</strong> <span id="finalPrazo">N/A</span> Semanas</p>
+                <p><strong>Custo Total Final:</strong> R$ <span id="finalCustoTotal">N/A</span></p>
+            </div>
+            
+            <button id="restartGameBtn" onclick="window.location.reload()">Reiniciar Jogo</button>
+        </div>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+        // Variáveis globais
+        let locaisData = null;
+        let pacotesData = null;
+        const gameTable = document.getElementById("gameTable");
+        const tableBody = gameTable.querySelector("tbody");
+        let timerInterval; 
+        let lastPaintedColumnIndex = 0; 
+        let totalCustoDireto = 0; 
+        let totalCustoDaObra = 0; 
+
+        // --- FUNÇÕES DE CONTADOR ---
+        function startTimer(durationLimitSeconds) {
+            let elapsedTimer = 0; // Começa a contagem em zero (progressiva)
+            const display = document.getElementById('timerDisplay');
+            const timeLimitInput = document.getElementById('timeLimitInput').value;
+            
+            // Converte o limite de minutos para o formato MM:SS para o display de limite
+            let limitMinutes = parseInt(timeLimitInput, 10);
+            let limitSeconds = limitMinutes * 60;
+            let formattedLimit = formatTime(limitSeconds);
+            document.getElementById('timeLimitDisplay').textContent = "Limite: " + formattedLimit;
+
+            timerInterval = setInterval(() => {
+                elapsedTimer++; // Incrementa a contagem
+                
+                let formattedTime = formatTime(elapsedTimer);
+                display.textContent = formattedTime;
+
+                if (elapsedTimer >= durationLimitSeconds) {
+                    clearInterval(timerInterval);
+                    gameOver();
+                }
+            }, 1000);
+        }
+
+        // Função auxiliar para formatar segundos em MM:SS
+        function formatTime(totalSeconds) {
+            let minutes = parseInt(totalSeconds / 60, 10);
+            let seconds = parseInt(totalSeconds % 60, 10);
+
+            minutes = minutes < 10 ? "0" + minutes : minutes;
+            seconds = seconds < 10 ? "0" + seconds : seconds;
+            return minutes + ":" + seconds;
+        }
+
+        function gameOver() {
+            runSimulation(); 
+            
+            document.getElementById('pacotesTable').removeEventListener('input', runSimulationOnInput);
+            document.getElementById('custoFixoInput').removeEventListener('input', runSimulation);
+
+            document.getElementById('mainContent').style.display = 'none';
+            document.getElementById('finalPrazo').textContent = document.getElementById('prazoObra').textContent;
+            document.getElementById('finalCustoTotal').textContent = document.getElementById('custoTotal').textContent;
+            document.getElementById('gameOverScreen').style.display = 'flex';
+        }
+        
+        // --- FUNÇÕES DE CARREGAMENTO DE ARQUIVOS (Mantidas) ---
+        function readFileContent(file, statusElementId) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    document.getElementById(statusElementId).innerHTML = `✅ **Conteúdo LIDO:** ${file.name}`; 
+                    resolve(event.target.result);
+                };
+                reader.onerror = (error) => {
+                    document.getElementById(statusElementId).innerHTML = `❌ **Erro na leitura!`;
+                    reject(error);
+                };
+                reader.readAsText(file);
+            });
+        }
+
+        // --- LÓGICA DE GESTÃO DE ARQUIVOS E BOTÃO DE INÍCIO (Mantidas) ---
+        function checkFilesLoaded() {
+            const startBtn = document.getElementById('startGameBtn');
+            const playerName = document.getElementById('playerInput').value.trim();
+            const timeLimit = document.getElementById('timeLimitInput').value;
+            
+            if (locaisData && pacotesData && playerName && timeLimit && parseInt(timeLimit) > 0) {
+                startBtn.disabled = false;
+            } else {
+                startBtn.disabled = true;
+            }
+        }
+        
+        // Listeners para ativação do jogo
+        document.getElementById('playerInput').addEventListener('input', checkFilesLoaded);
+        document.getElementById('timeLimitInput').addEventListener('input', checkFilesLoaded);
+
+        document.getElementById('locaisFile').addEventListener('change', async (event) => {
+            const statusEl = document.getElementById('locaisStatus');
+            if (event.target.files.length > 0) {
+                statusEl.innerHTML = `⏳ Lendo: ${event.target.files[0].name}...`;
+                try {
+                    locaisData = await readFileContent(event.target.files[0], 'locaisStatus');
+                } catch (e) {
+                    locaisData = null;
+                }
+            } else {
+                locaisData = null;
+                statusEl.textContent = '';
+            }
+            checkFilesLoaded();
+        });
+
+        document.getElementById('pacotesFile').addEventListener('change', async (event) => {
+            const statusEl = document.getElementById('pacotesStatus');
+            if (event.target.files.length > 0) {
+                statusEl.innerHTML = `⏳ Lendo: ${event.target.files[0].name}...`;
+                try {
+                    pacotesData = await readFileContent(event.target.files[0], 'pacotesStatus');
+                } catch (e) {
+                    pacotesData = null;
+                }
+            } else {
+                pacotesData = null;
+                statusEl.textContent = '';
+            }
+            checkFilesLoaded();
+        });
+
+
+        // --- INÍCIO DO JOGO (Atualizado com o novo timer) ---
+        document.getElementById('startGameBtn').addEventListener('click', () => {
+            const player = document.getElementById('playerInput').value.trim();
+            const custoFixoModal = document.getElementById('custoFixoInputModal').value.trim();
+            const timeLimitMinutes = parseInt(document.getElementById('timeLimitInput').value); 
+            const timeLimitSeconds = timeLimitMinutes * 60; // Duração em segundos
+
+            if (!locaisData || !pacotesData || !player || isNaN(timeLimitSeconds) || timeLimitSeconds <= 0) return; 
+
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('mainContent').style.display = 'block';
+
+            startTimer(timeLimitSeconds); // Inicia a contagem progressiva
+
+            document.getElementById('playerNameDisplay').textContent = "Jogador: " + player;
+            document.getElementById('custoFixoInput').value = custoFixoModal || '0'; 
+
+            const rows = locaisData.split('\n').filter(row => row.trim() !== '');
+            const firstColumnData = rows.map(row => row.split(';')[0]);
+            generateLocaisTable(firstColumnData);
+
+            generatePacotesTable(pacotesData);
+
+            setupGameListeners();
+            
+            runSimulation();
+        });
+        
+        // Funções generateLocaisTable e generatePacotesTable (mantidas)
+        function generateLocaisTable(csvData) {
+            tableBody.innerHTML = ''; 
+            const numRows = csvData ? csvData.length : 0;
+            for (let i = 0; i < numRows; i++) {
+                const row = document.createElement('tr');
+                const serviceCell = document.createElement('td');
+                serviceCell.classList.add('service-column');
+                serviceCell.textContent = csvData[i];
+                row.appendChild(serviceCell);
+
+                for (let j = 0; j < 104; j++) {
+                    const dataCell = document.createElement('td');
+                    row.appendChild(dataCell);
+                }
+                tableBody.appendChild(row);
+            }
+        }
+        
+        function generatePacotesTable(data) {
+            const pacotesTable = document.getElementById("pacotesTable");
+            const rows = data.split('\n').filter(row => row.trim() !== '');
+            if (rows.length < 1) return;
+            
+            const allCells = rows.map(row => row.split(';'));
+            const headers = allCells[0];
+
+            const desiredHeaders = ['PACOTE', 'CICLO SEMANAL', 'N EQUIPES', 'PULMÃO', 'CUSTO SEMANAL', 'CUSTO TOTAL'];
+            const columnIndices = {};
+            
+            headers.forEach((header, index) => {
+                const cleanHeader = header.trim().toUpperCase();
+                const desiredHeaderMatch = desiredHeaders.find(h => h.toUpperCase() === cleanHeader);
+                if (desiredHeaderMatch) {
+                    columnIndices[desiredHeaderMatch] = index;
+                } else if (cleanHeader === 'CUSTO') {
+                    columnIndices['CUSTO SEMANAL'] = index;
+                }
+            });
+
+            const tableHeader = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            desiredHeaders.forEach(headerText => {
+                const th = document.createElement('th');
+                th.textContent = headerText;
+                headerRow.appendChild(th);
+            });
+            tableHeader.appendChild(headerRow);
+            pacotesTable.innerHTML = ''; 
+            pacotesTable.appendChild(tableHeader);
+
+            const tableBodyPacotes = document.createElement('tbody');
+            for (let i = 1; i < allCells.length; i++) {
+                const dataRow = document.createElement('tr');
+                const cells = allCells[i];
+                
+                desiredHeaders.forEach(headerText => {
+                    const td = document.createElement('td');
+                    
+                    if (headerText === 'CUSTO SEMANAL') {
+                        const colIndex = columnIndices['CUSTO SEMANAL'];
+                        if (colIndex !== undefined && cells[colIndex] !== undefined) {
+                            const custoSemanalValue = parseFloat(cells[colIndex].trim().replace(',', '.'));
+                            if (!isNaN(custoSemanalValue)) {
+                                td.textContent = custoSemanalValue.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+                            } else {
+                                td.textContent = 'N/A';
+                            }
+                        }
+                    } else if (headerText === 'CUSTO TOTAL') {
+                        td.textContent = '0'; 
+                    } else {
+                        const colIndex = columnIndices[headerText];
+                        if (colIndex !== undefined && cells[colIndex] !== undefined) {
+                            td.textContent = cells[colIndex].trim();
+                        } else {
+                            td.textContent = '';
+                        }
+                    }
+
+                    if (headerText === 'N EQUIPES' || headerText === 'PULMÃO') {
+                        td.contentEditable = "true";
+                    }
+
+                    dataRow.appendChild(td);
+                });
+                tableBodyPacotes.appendChild(dataRow);
+            }
+            pacotesTable.appendChild(tableBodyPacotes);
+        }
+
+        // --- FUNÇÃO DE SIMULAÇÃO (LINHA DE BALANÇO - Mantida) ---
+        function runSimulation() {
+            const pacotesRows = pacotesTable.rows;
+            const numLocais = gameTable.rows.length - 1;
+
+            if (numLocais <= 0) return;
+            
+            const custoFixoInputEl = document.getElementById('custoFixoInput');
+            const custoFixoStr = custoFixoInputEl.value.trim().replace('R$', '').replace(/\./g, '').replace(/,/g, '.');
+            const custoFixoSemanal = parseFloat(custoFixoStr) || 0; 
+            
+            totalCustoDireto = 0; 
+            
+            for (let k = 1; k < pacotesRows.length; k++) {
+                const currentPackageRow = pacotesRows[k];
+                const custoTotalCell = currentPackageRow.cells[5];
+                
+                const cicloSemanalValue = parseFloat(currentPackageRow.cells[1].textContent.replace(/\./g, '').replace(/,/g, '.'));
+                const custoSemanalStr = currentPackageRow.cells[4].textContent.replace(/\./g, '').replace(/,/g, '.');
+                const custoSemanalValue = parseFloat(custoSemanalStr);
+                
+                const numEquipesValue = parseInt(currentPackageRow.cells[2].textContent.trim());
+                
+                const novoCustoTotal = cicloSemanalValue * custoSemanalValue * numLocais * numEquipesValue;
+                
+                custoTotalCell.textContent = novoCustoTotal.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+                totalCustoDireto += isNaN(novoCustoTotal) ? 0 : novoCustoTotal;
+            }
+
+            // --- LÓGICA DE PINTURA E LDB (mantida) ---
+            const colors = ['black', 'darkblue', 'darkgreen', 'saddlebrown', 'gray', 'goldenrod', 'purple', 'skyblue', 'lightgreen'];
+            lastPaintedColumnIndex = 0; 
+            
+            let lastStartColumn = 0;
+            let lastCicloSemanal = 0;
+
+            for (let i = 1; i < gameTable.rows.length; i++) {
+                for (let j = 1; j < gameTable.rows[i].cells.length; j++) {
+                    gameTable.rows[i].cells[j].style.backgroundColor = '';
+                }
+            }
+
+            for (let k = 1; k < pacotesRows.length; k++) {
+                const currentPackageRow = pacotesRows[k];
+                
+                const cicloSemanalValue = parseFloat(currentPackageRow.cells[1].textContent.replace(/\./g, '').replace(/,/g, '.'));
+                const numEquipesValue = parseInt(currentPackageRow.cells[2].textContent.trim());
+                const pulmãoValue = parseInt(currentPackageRow.cells[3].textContent.trim());
+                
+                let startColumn;
+                if (k === 1) {
+                    startColumn = 1 + pulmãoValue;
+                } else {
+                    startColumn = lastStartColumn + lastCicloSemanal + pulmãoValue;
+                }
+                
+                const startRow = numLocais;
+                
+                let currentRow = startRow;
+                let currentColumn = startColumn;
+                
+                while (currentRow >= 1) {
+                    for (let j = 0; j < cicloSemanalValue; j++) {
+                        for (let i = 0; i < numEquipesValue; i++) {
+                            const rowIndex = currentRow - i;
+                            const colIndex = currentColumn + j;
+                            
+                            if (rowIndex >= 1 && colIndex >= 1 && colIndex < gameTable.rows[1].cells.length) {
+                                const cellToColor = gameTable.rows[rowIndex].cells[colIndex];
+                                cellToColor.style.backgroundColor = colors[(k - 1) % colors.length];
+                                
+                                if (colIndex > lastPaintedColumnIndex) {
+                                    lastPaintedColumnIndex = colIndex;
+                                }
+                            }
+                        }
+                    }
+                    currentRow -= numEquipesValue;
+                    currentColumn += cicloSemanalValue;
+                }
+                
+                lastStartColumn = startColumn;
+                lastCicloSemanal = cicloSemanalValue;
+            }
+            
+            // CÁLCULO DAS MÉTRICAS FINAIS
+            const prazoDaObra = lastPaintedColumnIndex;
+            const custoIndireto = prazoDaObra * custoFixoSemanal;
+            totalCustoDaObra = totalCustoDireto + custoIndireto; 
+            
+            // ATUALIZAÇÃO DO PAINEL DE DADOS
+            document.getElementById("prazoObra").textContent = prazoDaObra;
+            document.getElementById("custoDireto").textContent = totalCustoDireto.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+            document.getElementById("custoIndireto").textContent = custoIndireto.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+            document.getElementById("custoTotal").textContent = totalCustoDaObra.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        }
+        
+        function runSimulationOnInput(event) {
+            const target = event.target;
+            if (target.closest('tbody') && (target.cellIndex === 2 || target.cellIndex === 3)) { 
+                runSimulation();
+            }
+        }
+
+        // --- FUNÇÃO DE EXPORTAÇÃO PARA PDF (Mantida) ---
+        function exportToPdf() {
+            runSimulation();
+            
+            const element = document.getElementById('mainContent');
+            const player = document.getElementById('playerInput').value.trim();
+            const filename = `LinhaDeBalanço_${player}_${new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')}.pdf`;
+            
+            const gameBoard = document.querySelector('.game-board');
+            const originalWidth = element.style.width;
+            
+            element.style.width = gameBoard.scrollWidth + 'px';
+            
+            const opt = {
+                margin: [0.3, 0.1, 0.3, 0.1], 
+                filename: filename,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { 
+                    scale: 0.7, 
+                    width: gameBoard.scrollWidth 
+                }, 
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'landscape' }
+            };
+            
+            function restoreWidth() {
+                element.style.width = originalWidth; 
+            }
+
+            html2pdf().set(opt)
+                .from(element)
+                .toPdf() 
+                .get('pdf') 
+                .then(function (pdf) {
+                    restoreWidth(); 
+                    window.open(pdf.output('bloburl'), '_blank');
+                })
+                .catch(error => {
+                    console.error("Erro na geração do PDF:", error);
+                    restoreWidth(); 
+                    alert("Erro ao gerar PDF. Verifique o console para detalhes.");
+                });
+        }
+        
+        function setupGameListeners() {
+            document.getElementById('exportPdfBtn').addEventListener('click', exportToPdf); 
+
+            document.getElementById('custoFixoInput').addEventListener('input', runSimulation);
+            
+            document.getElementById('pacotesTable').addEventListener('input', runSimulationOnInput);
+        }
+
+        window.onload = () => {
+             document.getElementById('mainContent').style.display = 'none';
+        };
+
+    </script>
+
+</body>
+</html>
